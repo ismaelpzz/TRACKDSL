@@ -10,6 +10,15 @@ extern FILE *yyin;      /*Puntero: donde va a leer Flex, al declararlo con exter
 int yylex(void);
 void yyerror(const char *s);
 
+/*Funciones auxiliares para la detecciones de incoherencias semanticas(coches o circuitos repetidos)*/
+int errores_semanticos = 0;
+int buscar_coche(const char *nombre);
+int buscar_circuito(const char *nombre);
+
+/*Funciones auxiliares para detectar valores ilogicos en las declaraciones*/
+double validar_rango(double val, double min, double max, const char *campo);
+double validar_positivo(double val, const char *campo);
+
 Coche tabla_coches[MAX_COCHES];
 int num_coches = 0;     /*Indice de numero de coches guardados*/
 
@@ -64,8 +73,19 @@ simular:
     SIMULAR CADENA CON {
         num_coches_sim = 0;
     } lista_nombres_coches ';' {
-       /* Luego llamaremos a la función de motor.c pasando  (circuito) y coches_sim */
-        printf("Simulacion lista: circuito '%s' con %d coche(s)\n", $2, num_coches_sim);
+       if (buscar_circuito($2) == -1) {
+            printf("Error semantico en linea %d: el circuito '%s' no esta declarado.\n", yylineno, $2);
+            errores_semanticos++;
+        }
+        for (int i = 0; i < num_coches_sim; i++) {
+            if (buscar_coche(coches_sim[i]) == -1) {
+                printf("Error semantico en linea %d: el coche '%s' no esta declarado.\n", yylineno, coches_sim[i]);
+                errores_semanticos++;
+            }
+        }
+        if (errores_semanticos == 0) {
+            printf("Simulacion lista: circuito '%s' con %d coche(s)\n", $2, num_coches_sim);
+        }
         free($2); 
     }
     ;
@@ -86,6 +106,10 @@ lista_nombres_coches:
 coche: 
     COCHE CADENA '{' {
         /* 1. Al abrir la llave, guardamos el nombre y ponemos valores por defecto */
+        if (buscar_coche($2) != -1) {
+            printf("Error semantico en linea %d: el coche '%s' ya existe.\n", yylineno, $2);
+            errores_semanticos++;
+        }
         strcpy(tabla_coches[num_coches].nombre, $2);
         free($2);
         tabla_coches[num_coches].reparto_frenada = 0.65;
@@ -106,9 +130,9 @@ lista_atributos_coche:
     ;
 
 atributo_coche: 
-      POTENCIA ':' expresion ';'        { tabla_coches[num_coches].potencia = $3; }
-    | PESO ':' expresion ';'            { tabla_coches[num_coches].peso = $3; }
-    | REPARTO_FRENADA ':' expresion ';' { tabla_coches[num_coches].reparto_frenada = $3; }
+      POTENCIA ':' expresion ';'        { tabla_coches[num_coches].potencia = validar_positivo($3, "potencia"); }
+    | PESO ':' expresion ';'            { tabla_coches[num_coches].peso = validar_positivo($3, "peso"); }
+    | REPARTO_FRENADA ':' expresion ';' { tabla_coches[num_coches].reparto_frenada = validar_rango($3, 0.0, 1.0, "reparto_frenada"); }
     | NEUMATICOS ':' tipo_neumaticos ';'
     | TRACCION ':' tipo_traccion ';'
     | MODO ':' tipo_modo ';'
@@ -147,6 +171,10 @@ expresion:
 
 circuito:
     CIRCUITO CADENA '{' {
+        if (buscar_circuito($2) != -1) {
+            printf("Error semantico en linea %d: el circuito '%s' ya existe.\n", yylineno, $2);
+            errores_semanticos++;
+        }
         strcpy(tabla_circuitos[num_circuitos].nombre, $2);
         free($2);
         tabla_circuitos[num_circuitos].num_tramos = 0;
@@ -173,7 +201,7 @@ recta:
         tabla_circuitos[num_circuitos].tramos[t].es_curva = 0;
     } LONGITUD ':' expresion ';' '}' {
         int t = tabla_circuitos[num_circuitos].num_tramos;
-        tabla_circuitos[num_circuitos].tramos[t].longitud = $7;
+        tabla_circuitos[num_circuitos].tramos[t].longitud = validar_positivo($7, "longitud");
         tabla_circuitos[num_circuitos].num_tramos++;
     }
     ;
@@ -186,8 +214,8 @@ curva:
         tabla_circuitos[num_circuitos].tramos[t].es_curva = 1;
     } RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}' {
         int t = tabla_circuitos[num_circuitos].num_tramos;
-        tabla_circuitos[num_circuitos].tramos[t].radio = $7;
-        tabla_circuitos[num_circuitos].tramos[t].angulo = $11;
+        tabla_circuitos[num_circuitos].tramos[t].radio = validar_positivo($7, "radio");
+        tabla_circuitos[num_circuitos].tramos[t].angulo = validar_rango($11, 0.1, 360.0, "angulo");
         tabla_circuitos[num_circuitos].num_tramos++;
     }
     ;
@@ -214,10 +242,51 @@ int main(int argc, char *argv[]) {
             return 1;
         }
     }
+    //Comprobacion de errores sematicos para avisar si se corta el programa
     if (yyparse() == 0) {
-        printf("Analisis completado. Coches: %d | Circuitos: %d\n", num_coches, num_circuitos);
+        if (errores_semanticos == 0) {
+            printf("Analisis completado sin errores. Coches: %d | Circuitos: %d\n", num_coches, num_circuitos);
+        } else {
+            printf("Compilacion abortada: se encontraron %d error(es) semantico(s).\n", errores_semanticos);
+            return 1;
+        }
     }
+
     return 0;
+}
+
+int buscar_coche(const char *nombre) {
+    for (int i = 0; i < num_coches; i++) {
+        if (strcmp(tabla_coches[i].nombre, nombre) == 0) {
+            return i; /* Devuelve la posición donde está */
+        }
+    }
+    return -1; /* No existe */
+}
+
+int buscar_circuito(const char *nombre) {
+    for (int i = 0; i < num_circuitos; i++) {
+        if (strcmp(tabla_circuitos[i].nombre, nombre) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+double validar_positivo(double val, const char *campo) {
+    if (val <= 0) {
+        printf("Error semantico en linea %d: '%s' debe ser mayor que 0.\n", yylineno, campo);
+        errores_semanticos++;
+    }
+    return val;
+}
+
+double validar_rango(double val, double min, double max, const char *campo) {
+    if (val < min || val > max) {
+        printf("Error semantico en linea %d: '%s' debe estar entre %.1f y %.1f.\n", yylineno, campo, min, max);
+        errores_semanticos++;
+    }
+    return val;
 }
 
 void yyerror(const char *s) {

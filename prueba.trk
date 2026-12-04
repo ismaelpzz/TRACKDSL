@@ -1,6 +1,6 @@
 COCHE "Corolla_200H" {
     potencia: 196;
-    peso: 1370 + 75;
+    peso: 1300;
     reparto_frenada: 65 / 100;
     neumaticos: deportivo;
     traccion: delantera;

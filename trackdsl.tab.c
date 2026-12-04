@@ -80,6 +80,15 @@ extern FILE *yyin;      /*Puntero: donde va a leer Flex, al declararlo con exter
 int yylex(void);
 void yyerror(const char *s);
 
+/*Funciones auxiliares para la detecciones de incoherencias semanticas(coches o circuitos repetidos)*/
+int errores_semanticos = 0;
+int buscar_coche(const char *nombre);
+int buscar_circuito(const char *nombre);
+
+/*Funciones auxiliares para detectar valores ilogicos en las declaraciones*/
+double validar_rango(double val, double min, double max, const char *campo);
+double validar_positivo(double val, const char *campo);
+
 Coche tabla_coches[MAX_COCHES];
 int num_coches = 0;     /*Indice de numero de coches guardados*/
 
@@ -89,7 +98,7 @@ int num_circuitos = 0;  /*Indice de numero de circuitos guardados*/
 char coches_sim[MAX_COCHES][64];
 int num_coches_sim = 0;
 
-#line 93 "trackdsl.tab.c"
+#line 102 "trackdsl.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -572,11 +581,11 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    50,    50,    53,    54,    58,    59,    60,    64,    64,
-      74,    79,    87,    87,   104,   105,   109,   110,   111,   112,
-     113,   114,   118,   119,   120,   121,   126,   127,   128,   133,
-     134,   135,   140,   141,   142,   143,   144,   145,   149,   149,
-     159,   160,   164,   165,   169,   169,   182,   182,   196,   200
+       0,    59,    59,    62,    63,    67,    68,    69,    73,    73,
+      94,    99,   107,   107,   128,   129,   133,   134,   135,   136,
+     137,   138,   142,   143,   144,   145,   150,   151,   152,   157,
+     158,   159,   164,   165,   166,   167,   168,   169,   173,   173,
+     187,   188,   192,   193,   197,   197,   210,   210,   224,   228
 };
 #endif
 
@@ -1479,47 +1488,62 @@ yyreduce:
   switch (yyn)
     {
   case 8: /* $@1: %empty  */
-#line 64 "trackdsl.y"
+#line 73 "trackdsl.y"
                        {
         num_coches_sim = 0;
     }
-#line 1487 "trackdsl.tab.c"
+#line 1496 "trackdsl.tab.c"
     break;
 
   case 9: /* simular: SIMULAR CADENA CON $@1 lista_nombres_coches ';'  */
-#line 66 "trackdsl.y"
+#line 75 "trackdsl.y"
                                {
-       /* Luego llamaremos a la función de motor.c pasando  (circuito) y coches_sim */
-        printf("Simulacion lista: circuito '%s' con %d coche(s)\n", (yyvsp[-4].valString), num_coches_sim);
+       if (buscar_circuito((yyvsp[-4].valString)) == -1) {
+            printf("Error semantico en linea %d: el circuito '%s' no esta declarado.\n", yylineno, (yyvsp[-4].valString));
+            errores_semanticos++;
+        }
+        for (int i = 0; i < num_coches_sim; i++) {
+            if (buscar_coche(coches_sim[i]) == -1) {
+                printf("Error semantico en linea %d: el coche '%s' no esta declarado.\n", yylineno, coches_sim[i]);
+                errores_semanticos++;
+            }
+        }
+        if (errores_semanticos == 0) {
+            printf("Simulacion lista: circuito '%s' con %d coche(s)\n", (yyvsp[-4].valString), num_coches_sim);
+        }
         free((yyvsp[-4].valString)); 
     }
-#line 1497 "trackdsl.tab.c"
+#line 1517 "trackdsl.tab.c"
     break;
 
   case 10: /* lista_nombres_coches: lista_nombres_coches ',' CADENA  */
-#line 74 "trackdsl.y"
+#line 94 "trackdsl.y"
                                       {
         strcpy(coches_sim[num_coches_sim], (yyvsp[0].valString));
         free((yyvsp[0].valString));
         num_coches_sim++;
       }
-#line 1507 "trackdsl.tab.c"
+#line 1527 "trackdsl.tab.c"
     break;
 
   case 11: /* lista_nombres_coches: CADENA  */
-#line 79 "trackdsl.y"
+#line 99 "trackdsl.y"
              {
         strcpy(coches_sim[num_coches_sim], (yyvsp[0].valString));
         free((yyvsp[0].valString));
         num_coches_sim++;
       }
-#line 1517 "trackdsl.tab.c"
+#line 1537 "trackdsl.tab.c"
     break;
 
   case 12: /* $@2: %empty  */
-#line 87 "trackdsl.y"
+#line 107 "trackdsl.y"
                      {
         /* 1. Al abrir la llave, guardamos el nombre y ponemos valores por defecto */
+        if (buscar_coche((yyvsp[-1].valString)) != -1) {
+            printf("Error semantico en linea %d: el coche '%s' ya existe.\n", yylineno, (yyvsp[-1].valString));
+            errores_semanticos++;
+        }
         strcpy(tabla_coches[num_coches].nombre, (yyvsp[-1].valString));
         free((yyvsp[-1].valString));
         tabla_coches[num_coches].reparto_frenada = 0.65;
@@ -1529,213 +1553,217 @@ yyreduce:
         tabla_coches[num_coches].eficiencia_recta = 1.0;
         tabla_coches[num_coches].factor_modo = 1.0;
       }
-#line 1533 "trackdsl.tab.c"
+#line 1557 "trackdsl.tab.c"
     break;
 
   case 13: /* coche: COCHE CADENA '{' $@2 lista_atributos_coche '}'  */
-#line 97 "trackdsl.y"
+#line 121 "trackdsl.y"
                                   {
         /* 2. Al cerrar la llave, confirmamos el coche sumando 1 al contador */
         num_coches++;
       }
-#line 1542 "trackdsl.tab.c"
-    break;
-
-  case 16: /* atributo_coche: POTENCIA ':' expresion ';'  */
-#line 109 "trackdsl.y"
-                                        { tabla_coches[num_coches].potencia = (yyvsp[-1].valReal); }
-#line 1548 "trackdsl.tab.c"
-    break;
-
-  case 17: /* atributo_coche: PESO ':' expresion ';'  */
-#line 110 "trackdsl.y"
-                                        { tabla_coches[num_coches].peso = (yyvsp[-1].valReal); }
-#line 1554 "trackdsl.tab.c"
-    break;
-
-  case 18: /* atributo_coche: REPARTO_FRENADA ':' expresion ';'  */
-#line 111 "trackdsl.y"
-                                        { tabla_coches[num_coches].reparto_frenada = (yyvsp[-1].valReal); }
-#line 1560 "trackdsl.tab.c"
-    break;
-
-  case 22: /* tipo_neumaticos: ECO  */
-#line 118 "trackdsl.y"
-                {tabla_coches[num_coches].agarre_lateral = 0.85; tabla_coches[num_coches].factor_frenada = 0.85;}
 #line 1566 "trackdsl.tab.c"
     break;
 
-  case 23: /* tipo_neumaticos: TURISMO  */
-#line 119 "trackdsl.y"
-                {tabla_coches[num_coches].agarre_lateral = 1.00; tabla_coches[num_coches].factor_frenada = 1.00;}
+  case 16: /* atributo_coche: POTENCIA ':' expresion ';'  */
+#line 133 "trackdsl.y"
+                                        { tabla_coches[num_coches].potencia = validar_positivo((yyvsp[-1].valReal), "potencia"); }
 #line 1572 "trackdsl.tab.c"
     break;
 
-  case 24: /* tipo_neumaticos: DEPORTIVO  */
-#line 120 "trackdsl.y"
-                {tabla_coches[num_coches].agarre_lateral = 1.15; tabla_coches[num_coches].factor_frenada = 1.12;}
+  case 17: /* atributo_coche: PESO ':' expresion ';'  */
+#line 134 "trackdsl.y"
+                                        { tabla_coches[num_coches].peso = validar_positivo((yyvsp[-1].valReal), "peso"); }
 #line 1578 "trackdsl.tab.c"
     break;
 
-  case 25: /* tipo_neumaticos: SEMISLICK  */
-#line 121 "trackdsl.y"
-                {tabla_coches[num_coches].agarre_lateral = 1.30; tabla_coches[num_coches].factor_frenada = 1.25;}
+  case 18: /* atributo_coche: REPARTO_FRENADA ':' expresion ';'  */
+#line 135 "trackdsl.y"
+                                        { tabla_coches[num_coches].reparto_frenada = validar_rango((yyvsp[-1].valReal), 0.0, 1.0, "reparto_frenada"); }
 #line 1584 "trackdsl.tab.c"
     break;
 
-  case 26: /* tipo_traccion: DELANTERA  */
-#line 126 "trackdsl.y"
-                { tabla_coches[num_coches].factor_salida = 0.95; tabla_coches[num_coches].eficiencia_recta = 1.05; }
+  case 22: /* tipo_neumaticos: ECO  */
+#line 142 "trackdsl.y"
+                {tabla_coches[num_coches].agarre_lateral = 0.85; tabla_coches[num_coches].factor_frenada = 0.85;}
 #line 1590 "trackdsl.tab.c"
     break;
 
-  case 27: /* tipo_traccion: TRASERA  */
-#line 127 "trackdsl.y"
-                { tabla_coches[num_coches].factor_salida = 1.05; tabla_coches[num_coches].eficiencia_recta = 1.00; }
+  case 23: /* tipo_neumaticos: TURISMO  */
+#line 143 "trackdsl.y"
+                {tabla_coches[num_coches].agarre_lateral = 1.00; tabla_coches[num_coches].factor_frenada = 1.00;}
 #line 1596 "trackdsl.tab.c"
     break;
 
-  case 28: /* tipo_traccion: TOTAL  */
-#line 128 "trackdsl.y"
-                { tabla_coches[num_coches].factor_salida = 1.20; tabla_coches[num_coches].eficiencia_recta = 0.92; }
+  case 24: /* tipo_neumaticos: DEPORTIVO  */
+#line 144 "trackdsl.y"
+                {tabla_coches[num_coches].agarre_lateral = 1.15; tabla_coches[num_coches].factor_frenada = 1.12;}
 #line 1602 "trackdsl.tab.c"
     break;
 
-  case 29: /* tipo_modo: ECO  */
-#line 133 "trackdsl.y"
-                { tabla_coches[num_coches].factor_modo = 0.80; }
+  case 25: /* tipo_neumaticos: SEMISLICK  */
+#line 145 "trackdsl.y"
+                {tabla_coches[num_coches].agarre_lateral = 1.30; tabla_coches[num_coches].factor_frenada = 1.25;}
 #line 1608 "trackdsl.tab.c"
     break;
 
-  case 30: /* tipo_modo: NORMAL  */
-#line 134 "trackdsl.y"
-                { tabla_coches[num_coches].factor_modo = 1.00; }
+  case 26: /* tipo_traccion: DELANTERA  */
+#line 150 "trackdsl.y"
+                { tabla_coches[num_coches].factor_salida = 0.95; tabla_coches[num_coches].eficiencia_recta = 1.05; }
 #line 1614 "trackdsl.tab.c"
     break;
 
-  case 31: /* tipo_modo: SPORT  */
-#line 135 "trackdsl.y"
-                { tabla_coches[num_coches].factor_modo = 1.15; }
+  case 27: /* tipo_traccion: TRASERA  */
+#line 151 "trackdsl.y"
+                { tabla_coches[num_coches].factor_salida = 1.05; tabla_coches[num_coches].eficiencia_recta = 1.00; }
 #line 1620 "trackdsl.tab.c"
     break;
 
-  case 32: /* expresion: expresion '+' expresion  */
-#line 140 "trackdsl.y"
-                                { (yyval.valReal) = (yyvsp[-2].valReal) + (yyvsp[0].valReal); }
+  case 28: /* tipo_traccion: TOTAL  */
+#line 152 "trackdsl.y"
+                { tabla_coches[num_coches].factor_salida = 1.20; tabla_coches[num_coches].eficiencia_recta = 0.92; }
 #line 1626 "trackdsl.tab.c"
     break;
 
-  case 33: /* expresion: expresion '-' expresion  */
-#line 141 "trackdsl.y"
-                                { (yyval.valReal) = (yyvsp[-2].valReal) - (yyvsp[0].valReal); }
+  case 29: /* tipo_modo: ECO  */
+#line 157 "trackdsl.y"
+                { tabla_coches[num_coches].factor_modo = 0.80; }
 #line 1632 "trackdsl.tab.c"
     break;
 
-  case 34: /* expresion: expresion '*' expresion  */
-#line 142 "trackdsl.y"
-                                { (yyval.valReal) = (yyvsp[-2].valReal) * (yyvsp[0].valReal); }
+  case 30: /* tipo_modo: NORMAL  */
+#line 158 "trackdsl.y"
+                { tabla_coches[num_coches].factor_modo = 1.00; }
 #line 1638 "trackdsl.tab.c"
     break;
 
-  case 35: /* expresion: expresion '/' expresion  */
-#line 143 "trackdsl.y"
-                                { (yyval.valReal) = (yyvsp[-2].valReal) / (yyvsp[0].valReal); }
+  case 31: /* tipo_modo: SPORT  */
+#line 159 "trackdsl.y"
+                { tabla_coches[num_coches].factor_modo = 1.15; }
 #line 1644 "trackdsl.tab.c"
     break;
 
-  case 36: /* expresion: '(' expresion ')'  */
-#line 144 "trackdsl.y"
-                                { (yyval.valReal) = (yyvsp[-1].valReal); }
+  case 32: /* expresion: expresion '+' expresion  */
+#line 164 "trackdsl.y"
+                                { (yyval.valReal) = (yyvsp[-2].valReal) + (yyvsp[0].valReal); }
 #line 1650 "trackdsl.tab.c"
     break;
 
-  case 37: /* expresion: NUMERO  */
-#line 145 "trackdsl.y"
-                                { (yyval.valReal) = (yyvsp[0].valReal); }
+  case 33: /* expresion: expresion '-' expresion  */
+#line 165 "trackdsl.y"
+                                { (yyval.valReal) = (yyvsp[-2].valReal) - (yyvsp[0].valReal); }
 #line 1656 "trackdsl.tab.c"
     break;
 
+  case 34: /* expresion: expresion '*' expresion  */
+#line 166 "trackdsl.y"
+                                { (yyval.valReal) = (yyvsp[-2].valReal) * (yyvsp[0].valReal); }
+#line 1662 "trackdsl.tab.c"
+    break;
+
+  case 35: /* expresion: expresion '/' expresion  */
+#line 167 "trackdsl.y"
+                                { (yyval.valReal) = (yyvsp[-2].valReal) / (yyvsp[0].valReal); }
+#line 1668 "trackdsl.tab.c"
+    break;
+
+  case 36: /* expresion: '(' expresion ')'  */
+#line 168 "trackdsl.y"
+                                { (yyval.valReal) = (yyvsp[-1].valReal); }
+#line 1674 "trackdsl.tab.c"
+    break;
+
+  case 37: /* expresion: NUMERO  */
+#line 169 "trackdsl.y"
+                                { (yyval.valReal) = (yyvsp[0].valReal); }
+#line 1680 "trackdsl.tab.c"
+    break;
+
   case 38: /* $@3: %empty  */
-#line 149 "trackdsl.y"
+#line 173 "trackdsl.y"
                         {
+        if (buscar_circuito((yyvsp[-1].valString)) != -1) {
+            printf("Error semantico en linea %d: el circuito '%s' ya existe.\n", yylineno, (yyvsp[-1].valString));
+            errores_semanticos++;
+        }
         strcpy(tabla_circuitos[num_circuitos].nombre, (yyvsp[-1].valString));
         free((yyvsp[-1].valString));
         tabla_circuitos[num_circuitos].num_tramos = 0;
     }
-#line 1666 "trackdsl.tab.c"
+#line 1694 "trackdsl.tab.c"
     break;
 
   case 39: /* circuito: CIRCUITO CADENA '{' $@3 lista_tramos '}'  */
-#line 153 "trackdsl.y"
+#line 181 "trackdsl.y"
                        {
         num_circuitos++;
     }
-#line 1674 "trackdsl.tab.c"
+#line 1702 "trackdsl.tab.c"
     break;
 
   case 44: /* $@4: %empty  */
-#line 169 "trackdsl.y"
+#line 197 "trackdsl.y"
                      {
         int t = tabla_circuitos[num_circuitos].num_tramos;
         strcpy(tabla_circuitos[num_circuitos].tramos[t].nombre, (yyvsp[-1].valString));
         free((yyvsp[-1].valString));
         tabla_circuitos[num_circuitos].tramos[t].es_curva = 0;
     }
-#line 1685 "trackdsl.tab.c"
+#line 1713 "trackdsl.tab.c"
     break;
 
   case 45: /* recta: RECTA CADENA '{' $@4 LONGITUD ':' expresion ';' '}'  */
-#line 174 "trackdsl.y"
+#line 202 "trackdsl.y"
                                      {
         int t = tabla_circuitos[num_circuitos].num_tramos;
-        tabla_circuitos[num_circuitos].tramos[t].longitud = (yyvsp[-2].valReal);
+        tabla_circuitos[num_circuitos].tramos[t].longitud = validar_positivo((yyvsp[-2].valReal), "longitud");
         tabla_circuitos[num_circuitos].num_tramos++;
     }
-#line 1695 "trackdsl.tab.c"
+#line 1723 "trackdsl.tab.c"
     break;
 
   case 46: /* $@5: %empty  */
-#line 182 "trackdsl.y"
+#line 210 "trackdsl.y"
                      {
         int t = tabla_circuitos[num_circuitos].num_tramos;
         strcpy(tabla_circuitos[num_circuitos].tramos[t].nombre, (yyvsp[-1].valString));
         free((yyvsp[-1].valString));
         tabla_circuitos[num_circuitos].tramos[t].es_curva = 1;
     }
-#line 1706 "trackdsl.tab.c"
+#line 1734 "trackdsl.tab.c"
     break;
 
   case 47: /* curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'  */
-#line 187 "trackdsl.y"
+#line 215 "trackdsl.y"
                                                                                             {
         int t = tabla_circuitos[num_circuitos].num_tramos;
-        tabla_circuitos[num_circuitos].tramos[t].radio = (yyvsp[-10].valReal);
-        tabla_circuitos[num_circuitos].tramos[t].angulo = (yyvsp[-6].valReal);
+        tabla_circuitos[num_circuitos].tramos[t].radio = validar_positivo((yyvsp[-10].valReal), "radio");
+        tabla_circuitos[num_circuitos].tramos[t].angulo = validar_rango((yyvsp[-6].valReal), 0.1, 360.0, "angulo");
         tabla_circuitos[num_circuitos].num_tramos++;
     }
-#line 1717 "trackdsl.tab.c"
+#line 1745 "trackdsl.tab.c"
     break;
 
   case 48: /* tipo_direccion: IZQUIERDA  */
-#line 196 "trackdsl.y"
+#line 224 "trackdsl.y"
                 {
         int t = tabla_circuitos[num_circuitos].num_tramos;
         tabla_circuitos[num_circuitos].tramos[t].direccion = 0;
       }
-#line 1726 "trackdsl.tab.c"
+#line 1754 "trackdsl.tab.c"
     break;
 
   case 49: /* tipo_direccion: DERECHA  */
-#line 200 "trackdsl.y"
+#line 228 "trackdsl.y"
               {
         int t = tabla_circuitos[num_circuitos].num_tramos;
         tabla_circuitos[num_circuitos].tramos[t].direccion = 1;
       }
-#line 1735 "trackdsl.tab.c"
+#line 1763 "trackdsl.tab.c"
     break;
 
 
-#line 1739 "trackdsl.tab.c"
+#line 1767 "trackdsl.tab.c"
 
       default: break;
     }
@@ -1959,7 +1987,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 207 "trackdsl.y"
+#line 235 "trackdsl.y"
 
 
 int main(int argc, char *argv[]) {
@@ -1970,10 +1998,51 @@ int main(int argc, char *argv[]) {
             return 1;
         }
     }
+    //Comprobacion de errores sematicos para avisar si se corta el programa
     if (yyparse() == 0) {
-        printf("Analisis completado. Coches: %d | Circuitos: %d\n", num_coches, num_circuitos);
+        if (errores_semanticos == 0) {
+            printf("Analisis completado sin errores. Coches: %d | Circuitos: %d\n", num_coches, num_circuitos);
+        } else {
+            printf("Compilacion abortada: se encontraron %d error(es) semantico(s).\n", errores_semanticos);
+            return 1;
+        }
     }
+
     return 0;
+}
+
+int buscar_coche(const char *nombre) {
+    for (int i = 0; i < num_coches; i++) {
+        if (strcmp(tabla_coches[i].nombre, nombre) == 0) {
+            return i; /* Devuelve la posición donde está */
+        }
+    }
+    return -1; /* No existe */
+}
+
+int buscar_circuito(const char *nombre) {
+    for (int i = 0; i < num_circuitos; i++) {
+        if (strcmp(tabla_circuitos[i].nombre, nombre) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+double validar_positivo(double val, const char *campo) {
+    if (val <= 0) {
+        printf("Error semantico en linea %d: '%s' debe ser mayor que 0.\n", yylineno, campo);
+        errores_semanticos++;
+    }
+    return val;
+}
+
+double validar_rango(double val, double min, double max, const char *campo) {
+    if (val < min || val > max) {
+        printf("Error semantico en linea %d: '%s' debe estar entre %.1f y %.1f.\n", yylineno, campo, min, max);
+        errores_semanticos++;
+    }
+    return val;
 }
 
 void yyerror(const char *s) {
