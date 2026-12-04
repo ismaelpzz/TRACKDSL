@@ -1,0 +1,1155 @@
+Grammar
+
+    0 $accept: programa $end
+
+    1 programa: lista_bloques
+
+    2 lista_bloques: lista_bloques bloque
+    3              | bloque
+
+    4 bloque: coche
+    5       | circuito
+    6       | simular
+
+    7 $@1: ε
+
+    8 simular: SIMULAR CADENA CON $@1 lista_nombres_coches ';'
+
+    9 lista_nombres_coches: lista_nombres_coches ',' CADENA
+   10                     | CADENA
+
+   11 $@2: ε
+
+   12 coche: COCHE CADENA '{' $@2 lista_atributos_coche '}'
+
+   13 lista_atributos_coche: lista_atributos_coche atributo_coche
+   14                      | atributo_coche
+
+   15 atributo_coche: POTENCIA ':' expresion ';'
+   16               | PESO ':' expresion ';'
+   17               | REPARTO_FRENADA ':' expresion ';'
+   18               | NEUMATICOS ':' tipo_neumaticos ';'
+   19               | TRACCION ':' tipo_traccion ';'
+   20               | MODO ':' tipo_modo ';'
+
+   21 tipo_neumaticos: ECO
+   22                | TURISMO
+   23                | DEPORTIVO
+   24                | SEMISLICK
+
+   25 tipo_traccion: DELANTERA
+   26              | TRASERA
+   27              | TOTAL
+
+   28 tipo_modo: ECO
+   29          | NORMAL
+   30          | SPORT
+
+   31 expresion: expresion '+' expresion
+   32          | expresion '-' expresion
+   33          | expresion '*' expresion
+   34          | expresion '/' expresion
+   35          | '(' expresion ')'
+   36          | NUMERO
+
+   37 $@3: ε
+
+   38 circuito: CIRCUITO CADENA '{' $@3 lista_tramos '}'
+
+   39 lista_tramos: lista_tramos tramo
+   40             | tramo
+
+   41 tramo: recta
+   42      | curva
+
+   43 $@4: ε
+
+   44 recta: RECTA CADENA '{' $@4 LONGITUD ':' expresion ';' '}'
+
+   45 $@5: ε
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+   47 tipo_direccion: IZQUIERDA
+   48               | DERECHA
+
+
+Terminals, with rules where they appear
+
+    $end (0) 0
+    '(' (40) 35
+    ')' (41) 35
+    '*' (42) 33
+    '+' (43) 31
+    ',' (44) 9
+    '-' (45) 32
+    '/' (47) 34
+    ':' (58) 15 16 17 18 19 20 44 46
+    ';' (59) 8 15 16 17 18 19 20 44 46
+    '{' (123) 12 38 44 46
+    '}' (125) 12 38 44 46
+    error (256)
+    NUMERO <valReal> (258) 36
+    CADENA <valString> (259) 8 9 10 12 38 44 46
+    COCHE (260) 12
+    CIRCUITO (261) 38
+    RECTA (262) 44
+    CURVA (263) 46
+    SIMULAR (264) 8
+    CON (265) 8
+    POTENCIA (266) 15
+    PESO (267) 16
+    TRACCION (268) 19
+    NEUMATICOS (269) 18
+    REPARTO_FRENADA (270) 17
+    MODO (271) 20
+    LONGITUD (272) 44
+    RADIO (273) 46
+    ANGULO (274) 46
+    DIRECCION (275) 46
+    IZQUIERDA (276) 47
+    DERECHA (277) 48
+    DELANTERA (278) 25
+    TRASERA (279) 26
+    TOTAL (280) 27
+    ECO (281) 21 28
+    TURISMO (282) 22
+    DEPORTIVO (283) 23
+    SEMISLICK (284) 24
+    NORMAL (285) 29
+    SPORT (286) 30
+
+
+Nonterminals, with rules where they appear
+
+    $accept (43)
+        on left: 0
+    programa (44)
+        on left: 1
+        on right: 0
+    lista_bloques (45)
+        on left: 2 3
+        on right: 1 2
+    bloque (46)
+        on left: 4 5 6
+        on right: 2 3
+    simular (47)
+        on left: 8
+        on right: 6
+    $@1 (48)
+        on left: 7
+        on right: 8
+    lista_nombres_coches (49)
+        on left: 9 10
+        on right: 8 9
+    coche (50)
+        on left: 12
+        on right: 4
+    $@2 (51)
+        on left: 11
+        on right: 12
+    lista_atributos_coche (52)
+        on left: 13 14
+        on right: 12 13
+    atributo_coche (53)
+        on left: 15 16 17 18 19 20
+        on right: 13 14
+    tipo_neumaticos (54)
+        on left: 21 22 23 24
+        on right: 18
+    tipo_traccion (55)
+        on left: 25 26 27
+        on right: 19
+    tipo_modo (56)
+        on left: 28 29 30
+        on right: 20
+    expresion <valReal> (57)
+        on left: 31 32 33 34 35 36
+        on right: 15 16 17 31 32 33 34 35 44 46
+    circuito (58)
+        on left: 38
+        on right: 5
+    $@3 (59)
+        on left: 37
+        on right: 38
+    lista_tramos (60)
+        on left: 39 40
+        on right: 38 39
+    tramo (61)
+        on left: 41 42
+        on right: 39 40
+    recta (62)
+        on left: 44
+        on right: 41
+    $@4 (63)
+        on left: 43
+        on right: 44
+    curva (64)
+        on left: 46
+        on right: 42
+    $@5 (65)
+        on left: 45
+        on right: 46
+    tipo_direccion (66)
+        on left: 47 48
+        on right: 46
+
+
+State 0
+
+    0 $accept: • programa $end
+
+    COCHE     shift, and go to state 1
+    CIRCUITO  shift, and go to state 2
+    SIMULAR   shift, and go to state 3
+
+    programa       go to state 4
+    lista_bloques  go to state 5
+    bloque         go to state 6
+    simular        go to state 7
+    coche          go to state 8
+    circuito       go to state 9
+
+
+State 1
+
+   12 coche: COCHE • CADENA '{' $@2 lista_atributos_coche '}'
+
+    CADENA  shift, and go to state 10
+
+
+State 2
+
+   38 circuito: CIRCUITO • CADENA '{' $@3 lista_tramos '}'
+
+    CADENA  shift, and go to state 11
+
+
+State 3
+
+    8 simular: SIMULAR • CADENA CON $@1 lista_nombres_coches ';'
+
+    CADENA  shift, and go to state 12
+
+
+State 4
+
+    0 $accept: programa • $end
+
+    $end  shift, and go to state 13
+
+
+State 5
+
+    1 programa: lista_bloques •
+    2 lista_bloques: lista_bloques • bloque
+
+    COCHE     shift, and go to state 1
+    CIRCUITO  shift, and go to state 2
+    SIMULAR   shift, and go to state 3
+
+    $default  reduce using rule 1 (programa)
+
+    bloque    go to state 14
+    simular   go to state 7
+    coche     go to state 8
+    circuito  go to state 9
+
+
+State 6
+
+    3 lista_bloques: bloque •
+
+    $default  reduce using rule 3 (lista_bloques)
+
+
+State 7
+
+    6 bloque: simular •
+
+    $default  reduce using rule 6 (bloque)
+
+
+State 8
+
+    4 bloque: coche •
+
+    $default  reduce using rule 4 (bloque)
+
+
+State 9
+
+    5 bloque: circuito •
+
+    $default  reduce using rule 5 (bloque)
+
+
+State 10
+
+   12 coche: COCHE CADENA • '{' $@2 lista_atributos_coche '}'
+
+    '{'  shift, and go to state 15
+
+
+State 11
+
+   38 circuito: CIRCUITO CADENA • '{' $@3 lista_tramos '}'
+
+    '{'  shift, and go to state 16
+
+
+State 12
+
+    8 simular: SIMULAR CADENA • CON $@1 lista_nombres_coches ';'
+
+    CON  shift, and go to state 17
+
+
+State 13
+
+    0 $accept: programa $end •
+
+    $default  accept
+
+
+State 14
+
+    2 lista_bloques: lista_bloques bloque •
+
+    $default  reduce using rule 2 (lista_bloques)
+
+
+State 15
+
+   12 coche: COCHE CADENA '{' • $@2 lista_atributos_coche '}'
+
+    $default  reduce using rule 11 ($@2)
+
+    $@2  go to state 18
+
+
+State 16
+
+   38 circuito: CIRCUITO CADENA '{' • $@3 lista_tramos '}'
+
+    $default  reduce using rule 37 ($@3)
+
+    $@3  go to state 19
+
+
+State 17
+
+    8 simular: SIMULAR CADENA CON • $@1 lista_nombres_coches ';'
+
+    $default  reduce using rule 7 ($@1)
+
+    $@1  go to state 20
+
+
+State 18
+
+   12 coche: COCHE CADENA '{' $@2 • lista_atributos_coche '}'
+
+    POTENCIA         shift, and go to state 21
+    PESO             shift, and go to state 22
+    TRACCION         shift, and go to state 23
+    NEUMATICOS       shift, and go to state 24
+    REPARTO_FRENADA  shift, and go to state 25
+    MODO             shift, and go to state 26
+
+    lista_atributos_coche  go to state 27
+    atributo_coche         go to state 28
+
+
+State 19
+
+   38 circuito: CIRCUITO CADENA '{' $@3 • lista_tramos '}'
+
+    RECTA  shift, and go to state 29
+    CURVA  shift, and go to state 30
+
+    lista_tramos  go to state 31
+    tramo         go to state 32
+    recta         go to state 33
+    curva         go to state 34
+
+
+State 20
+
+    8 simular: SIMULAR CADENA CON $@1 • lista_nombres_coches ';'
+
+    CADENA  shift, and go to state 35
+
+    lista_nombres_coches  go to state 36
+
+
+State 21
+
+   15 atributo_coche: POTENCIA • ':' expresion ';'
+
+    ':'  shift, and go to state 37
+
+
+State 22
+
+   16 atributo_coche: PESO • ':' expresion ';'
+
+    ':'  shift, and go to state 38
+
+
+State 23
+
+   19 atributo_coche: TRACCION • ':' tipo_traccion ';'
+
+    ':'  shift, and go to state 39
+
+
+State 24
+
+   18 atributo_coche: NEUMATICOS • ':' tipo_neumaticos ';'
+
+    ':'  shift, and go to state 40
+
+
+State 25
+
+   17 atributo_coche: REPARTO_FRENADA • ':' expresion ';'
+
+    ':'  shift, and go to state 41
+
+
+State 26
+
+   20 atributo_coche: MODO • ':' tipo_modo ';'
+
+    ':'  shift, and go to state 42
+
+
+State 27
+
+   12 coche: COCHE CADENA '{' $@2 lista_atributos_coche • '}'
+   13 lista_atributos_coche: lista_atributos_coche • atributo_coche
+
+    POTENCIA         shift, and go to state 21
+    PESO             shift, and go to state 22
+    TRACCION         shift, and go to state 23
+    NEUMATICOS       shift, and go to state 24
+    REPARTO_FRENADA  shift, and go to state 25
+    MODO             shift, and go to state 26
+    '}'              shift, and go to state 43
+
+    atributo_coche  go to state 44
+
+
+State 28
+
+   14 lista_atributos_coche: atributo_coche •
+
+    $default  reduce using rule 14 (lista_atributos_coche)
+
+
+State 29
+
+   44 recta: RECTA • CADENA '{' $@4 LONGITUD ':' expresion ';' '}'
+
+    CADENA  shift, and go to state 45
+
+
+State 30
+
+   46 curva: CURVA • CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    CADENA  shift, and go to state 46
+
+
+State 31
+
+   38 circuito: CIRCUITO CADENA '{' $@3 lista_tramos • '}'
+   39 lista_tramos: lista_tramos • tramo
+
+    RECTA  shift, and go to state 29
+    CURVA  shift, and go to state 30
+    '}'    shift, and go to state 47
+
+    tramo  go to state 48
+    recta  go to state 33
+    curva  go to state 34
+
+
+State 32
+
+   40 lista_tramos: tramo •
+
+    $default  reduce using rule 40 (lista_tramos)
+
+
+State 33
+
+   41 tramo: recta •
+
+    $default  reduce using rule 41 (tramo)
+
+
+State 34
+
+   42 tramo: curva •
+
+    $default  reduce using rule 42 (tramo)
+
+
+State 35
+
+   10 lista_nombres_coches: CADENA •
+
+    $default  reduce using rule 10 (lista_nombres_coches)
+
+
+State 36
+
+    8 simular: SIMULAR CADENA CON $@1 lista_nombres_coches • ';'
+    9 lista_nombres_coches: lista_nombres_coches • ',' CADENA
+
+    ';'  shift, and go to state 49
+    ','  shift, and go to state 50
+
+
+State 37
+
+   15 atributo_coche: POTENCIA ':' • expresion ';'
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 53
+
+
+State 38
+
+   16 atributo_coche: PESO ':' • expresion ';'
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 54
+
+
+State 39
+
+   19 atributo_coche: TRACCION ':' • tipo_traccion ';'
+
+    DELANTERA  shift, and go to state 55
+    TRASERA    shift, and go to state 56
+    TOTAL      shift, and go to state 57
+
+    tipo_traccion  go to state 58
+
+
+State 40
+
+   18 atributo_coche: NEUMATICOS ':' • tipo_neumaticos ';'
+
+    ECO        shift, and go to state 59
+    TURISMO    shift, and go to state 60
+    DEPORTIVO  shift, and go to state 61
+    SEMISLICK  shift, and go to state 62
+
+    tipo_neumaticos  go to state 63
+
+
+State 41
+
+   17 atributo_coche: REPARTO_FRENADA ':' • expresion ';'
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 64
+
+
+State 42
+
+   20 atributo_coche: MODO ':' • tipo_modo ';'
+
+    ECO     shift, and go to state 65
+    NORMAL  shift, and go to state 66
+    SPORT   shift, and go to state 67
+
+    tipo_modo  go to state 68
+
+
+State 43
+
+   12 coche: COCHE CADENA '{' $@2 lista_atributos_coche '}' •
+
+    $default  reduce using rule 12 (coche)
+
+
+State 44
+
+   13 lista_atributos_coche: lista_atributos_coche atributo_coche •
+
+    $default  reduce using rule 13 (lista_atributos_coche)
+
+
+State 45
+
+   44 recta: RECTA CADENA • '{' $@4 LONGITUD ':' expresion ';' '}'
+
+    '{'  shift, and go to state 69
+
+
+State 46
+
+   46 curva: CURVA CADENA • '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    '{'  shift, and go to state 70
+
+
+State 47
+
+   38 circuito: CIRCUITO CADENA '{' $@3 lista_tramos '}' •
+
+    $default  reduce using rule 38 (circuito)
+
+
+State 48
+
+   39 lista_tramos: lista_tramos tramo •
+
+    $default  reduce using rule 39 (lista_tramos)
+
+
+State 49
+
+    8 simular: SIMULAR CADENA CON $@1 lista_nombres_coches ';' •
+
+    $default  reduce using rule 8 (simular)
+
+
+State 50
+
+    9 lista_nombres_coches: lista_nombres_coches ',' • CADENA
+
+    CADENA  shift, and go to state 71
+
+
+State 51
+
+   36 expresion: NUMERO •
+
+    $default  reduce using rule 36 (expresion)
+
+
+State 52
+
+   35 expresion: '(' • expresion ')'
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 72
+
+
+State 53
+
+   15 atributo_coche: POTENCIA ':' expresion • ';'
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+
+    '+'  shift, and go to state 73
+    '-'  shift, and go to state 74
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+    ';'  shift, and go to state 77
+
+
+State 54
+
+   16 atributo_coche: PESO ':' expresion • ';'
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+
+    '+'  shift, and go to state 73
+    '-'  shift, and go to state 74
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+    ';'  shift, and go to state 78
+
+
+State 55
+
+   25 tipo_traccion: DELANTERA •
+
+    $default  reduce using rule 25 (tipo_traccion)
+
+
+State 56
+
+   26 tipo_traccion: TRASERA •
+
+    $default  reduce using rule 26 (tipo_traccion)
+
+
+State 57
+
+   27 tipo_traccion: TOTAL •
+
+    $default  reduce using rule 27 (tipo_traccion)
+
+
+State 58
+
+   19 atributo_coche: TRACCION ':' tipo_traccion • ';'
+
+    ';'  shift, and go to state 79
+
+
+State 59
+
+   21 tipo_neumaticos: ECO •
+
+    $default  reduce using rule 21 (tipo_neumaticos)
+
+
+State 60
+
+   22 tipo_neumaticos: TURISMO •
+
+    $default  reduce using rule 22 (tipo_neumaticos)
+
+
+State 61
+
+   23 tipo_neumaticos: DEPORTIVO •
+
+    $default  reduce using rule 23 (tipo_neumaticos)
+
+
+State 62
+
+   24 tipo_neumaticos: SEMISLICK •
+
+    $default  reduce using rule 24 (tipo_neumaticos)
+
+
+State 63
+
+   18 atributo_coche: NEUMATICOS ':' tipo_neumaticos • ';'
+
+    ';'  shift, and go to state 80
+
+
+State 64
+
+   17 atributo_coche: REPARTO_FRENADA ':' expresion • ';'
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+
+    '+'  shift, and go to state 73
+    '-'  shift, and go to state 74
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+    ';'  shift, and go to state 81
+
+
+State 65
+
+   28 tipo_modo: ECO •
+
+    $default  reduce using rule 28 (tipo_modo)
+
+
+State 66
+
+   29 tipo_modo: NORMAL •
+
+    $default  reduce using rule 29 (tipo_modo)
+
+
+State 67
+
+   30 tipo_modo: SPORT •
+
+    $default  reduce using rule 30 (tipo_modo)
+
+
+State 68
+
+   20 atributo_coche: MODO ':' tipo_modo • ';'
+
+    ';'  shift, and go to state 82
+
+
+State 69
+
+   44 recta: RECTA CADENA '{' • $@4 LONGITUD ':' expresion ';' '}'
+
+    $default  reduce using rule 43 ($@4)
+
+    $@4  go to state 83
+
+
+State 70
+
+   46 curva: CURVA CADENA '{' • $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    $default  reduce using rule 45 ($@5)
+
+    $@5  go to state 84
+
+
+State 71
+
+    9 lista_nombres_coches: lista_nombres_coches ',' CADENA •
+
+    $default  reduce using rule 9 (lista_nombres_coches)
+
+
+State 72
+
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+   35          | '(' expresion • ')'
+
+    '+'  shift, and go to state 73
+    '-'  shift, and go to state 74
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+    ')'  shift, and go to state 85
+
+
+State 73
+
+   31 expresion: expresion '+' • expresion
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 86
+
+
+State 74
+
+   32 expresion: expresion '-' • expresion
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 87
+
+
+State 75
+
+   33 expresion: expresion '*' • expresion
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 88
+
+
+State 76
+
+   34 expresion: expresion '/' • expresion
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 89
+
+
+State 77
+
+   15 atributo_coche: POTENCIA ':' expresion ';' •
+
+    $default  reduce using rule 15 (atributo_coche)
+
+
+State 78
+
+   16 atributo_coche: PESO ':' expresion ';' •
+
+    $default  reduce using rule 16 (atributo_coche)
+
+
+State 79
+
+   19 atributo_coche: TRACCION ':' tipo_traccion ';' •
+
+    $default  reduce using rule 19 (atributo_coche)
+
+
+State 80
+
+   18 atributo_coche: NEUMATICOS ':' tipo_neumaticos ';' •
+
+    $default  reduce using rule 18 (atributo_coche)
+
+
+State 81
+
+   17 atributo_coche: REPARTO_FRENADA ':' expresion ';' •
+
+    $default  reduce using rule 17 (atributo_coche)
+
+
+State 82
+
+   20 atributo_coche: MODO ':' tipo_modo ';' •
+
+    $default  reduce using rule 20 (atributo_coche)
+
+
+State 83
+
+   44 recta: RECTA CADENA '{' $@4 • LONGITUD ':' expresion ';' '}'
+
+    LONGITUD  shift, and go to state 90
+
+
+State 84
+
+   46 curva: CURVA CADENA '{' $@5 • RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    RADIO  shift, and go to state 91
+
+
+State 85
+
+   35 expresion: '(' expresion ')' •
+
+    $default  reduce using rule 35 (expresion)
+
+
+State 86
+
+   31 expresion: expresion • '+' expresion
+   31          | expresion '+' expresion •
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+
+    $default  reduce using rule 31 (expresion)
+
+
+State 87
+
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   32          | expresion '-' expresion •
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+
+    $default  reduce using rule 32 (expresion)
+
+
+State 88
+
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   33          | expresion '*' expresion •
+   34          | expresion • '/' expresion
+
+    $default  reduce using rule 33 (expresion)
+
+
+State 89
+
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+   34          | expresion '/' expresion •
+
+    $default  reduce using rule 34 (expresion)
+
+
+State 90
+
+   44 recta: RECTA CADENA '{' $@4 LONGITUD • ':' expresion ';' '}'
+
+    ':'  shift, and go to state 92
+
+
+State 91
+
+   46 curva: CURVA CADENA '{' $@5 RADIO • ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    ':'  shift, and go to state 93
+
+
+State 92
+
+   44 recta: RECTA CADENA '{' $@4 LONGITUD ':' • expresion ';' '}'
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 94
+
+
+State 93
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' • expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 95
+
+
+State 94
+
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+   44 recta: RECTA CADENA '{' $@4 LONGITUD ':' expresion • ';' '}'
+
+    '+'  shift, and go to state 73
+    '-'  shift, and go to state 74
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+    ';'  shift, and go to state 96
+
+
+State 95
+
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion • ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    '+'  shift, and go to state 73
+    '-'  shift, and go to state 74
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+    ';'  shift, and go to state 97
+
+
+State 96
+
+   44 recta: RECTA CADENA '{' $@4 LONGITUD ':' expresion ';' • '}'
+
+    '}'  shift, and go to state 98
+
+
+State 97
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' • ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    ANGULO  shift, and go to state 99
+
+
+State 98
+
+   44 recta: RECTA CADENA '{' $@4 LONGITUD ':' expresion ';' '}' •
+
+    $default  reduce using rule 44 (recta)
+
+
+State 99
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO • ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    ':'  shift, and go to state 100
+
+
+State 100
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' • expresion ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    NUMERO  shift, and go to state 51
+    '('     shift, and go to state 52
+
+    expresion  go to state 101
+
+
+State 101
+
+   31 expresion: expresion • '+' expresion
+   32          | expresion • '-' expresion
+   33          | expresion • '*' expresion
+   34          | expresion • '/' expresion
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion • ';' DIRECCION ':' tipo_direccion ';' '}'
+
+    '+'  shift, and go to state 73
+    '-'  shift, and go to state 74
+    '*'  shift, and go to state 75
+    '/'  shift, and go to state 76
+    ';'  shift, and go to state 102
+
+
+State 102
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' • DIRECCION ':' tipo_direccion ';' '}'
+
+    DIRECCION  shift, and go to state 103
+
+
+State 103
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION • ':' tipo_direccion ';' '}'
+
+    ':'  shift, and go to state 104
+
+
+State 104
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' • tipo_direccion ';' '}'
+
+    IZQUIERDA  shift, and go to state 105
+    DERECHA    shift, and go to state 106
+
+    tipo_direccion  go to state 107
+
+
+State 105
+
+   47 tipo_direccion: IZQUIERDA •
+
+    $default  reduce using rule 47 (tipo_direccion)
+
+
+State 106
+
+   48 tipo_direccion: DERECHA •
+
+    $default  reduce using rule 48 (tipo_direccion)
+
+
+State 107
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion • ';' '}'
+
+    ';'  shift, and go to state 108
+
+
+State 108
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' • '}'
+
+    '}'  shift, and go to state 109
+
+
+State 109
+
+   46 curva: CURVA CADENA '{' $@5 RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}' •
+
+    $default  reduce using rule 46 (curva)

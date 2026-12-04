@@ -7,11 +7,17 @@
 extern int yylineno;
 extern FILE *yyin;      /*Puntero: donde va a leer Flex, al declararlo con extern lo podemos redirigir en main*/
 
+int yylex(void);
+void yyerror(const char *s);
+
 Coche tabla_coches[MAX_COCHES];
 int num_coches = 0;     /*Indice de numero de coches guardados*/
 
 Circuito tabla_circuitos[MAX_CIRCUITOS];
 int num_circuitos = 0;  /*Indice de numero de circuitos guardados*/
+
+char coches_sim[MAX_COCHES][64];
+int num_coches_sim = 0;
 %}
 
 %define parse.error verbose
@@ -49,8 +55,32 @@ lista_bloques:
     ;
 
 bloque: 
-    coche
-    /* Más adelante añadiremos aquí: | circuito | simular */
+      coche
+    | circuito
+    | simular
+    ;
+
+simular:
+    SIMULAR CADENA CON {
+        num_coches_sim = 0;
+    } lista_nombres_coches ';' {
+       /* Luego llamaremos a la función de motor.c pasando  (circuito) y coches_sim */
+        printf("Simulacion lista: circuito '%s' con %d coche(s)\n", $2, num_coches_sim);
+        free($2); 
+    }
+    ;
+
+lista_nombres_coches:
+      lista_nombres_coches ',' CADENA {
+        strcpy(coches_sim[num_coches_sim], $3);
+        free($3);
+        num_coches_sim++;
+      }
+    | CADENA {
+        strcpy(coches_sim[num_coches_sim], $1);
+        free($1);
+        num_coches_sim++;
+      }
     ;
 
 coche: 
@@ -114,4 +144,85 @@ expresion:
     | '(' expresion ')'         { $$ = $2; }
     | NUMERO                    { $$ = $1; }
     ;
+
+circuito:
+    CIRCUITO CADENA '{' {
+        strcpy(tabla_circuitos[num_circuitos].nombre, $2);
+        free($2);
+        tabla_circuitos[num_circuitos].num_tramos = 0;
+    } lista_tramos '}' {
+        num_circuitos++;
+    }
+    ;
+
+lista_tramos:
+      lista_tramos tramo
+    | tramo
+    ;
+
+tramo:
+      recta 
+    | curva 
+    ;
+
+recta:
+    RECTA CADENA '{' {
+        int t = tabla_circuitos[num_circuitos].num_tramos;
+        strcpy(tabla_circuitos[num_circuitos].tramos[t].nombre, $2);
+        free($2);
+        tabla_circuitos[num_circuitos].tramos[t].es_curva = 0;
+    } LONGITUD ':' expresion ';' '}' {
+        int t = tabla_circuitos[num_circuitos].num_tramos;
+        tabla_circuitos[num_circuitos].tramos[t].longitud = $7;
+        tabla_circuitos[num_circuitos].num_tramos++;
+    }
+    ;
+
+curva:
+    CURVA CADENA '{' {
+        int t = tabla_circuitos[num_circuitos].num_tramos;
+        strcpy(tabla_circuitos[num_circuitos].tramos[t].nombre, $2);
+        free($2);
+        tabla_circuitos[num_circuitos].tramos[t].es_curva = 1;
+    } RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}' {
+        int t = tabla_circuitos[num_circuitos].num_tramos;
+        tabla_circuitos[num_circuitos].tramos[t].radio = $7;
+        tabla_circuitos[num_circuitos].tramos[t].angulo = $11;
+        tabla_circuitos[num_circuitos].num_tramos++;
+    }
+    ;
+
+tipo_direccion:
+      IZQUIERDA {
+        int t = tabla_circuitos[num_circuitos].num_tramos;
+        tabla_circuitos[num_circuitos].tramos[t].direccion = 0;
+      }
+    | DERECHA {
+        int t = tabla_circuitos[num_circuitos].num_tramos;
+        tabla_circuitos[num_circuitos].tramos[t].direccion = 1;
+      }
+    ;
+    
+
 %%
+
+int main(int argc, char *argv[]) {
+    if (argc == 2) {
+        yyin = fopen(argv[1], "r");
+        if (!yyin) {
+            perror("Error al abrir el fichero");
+            return 1;
+        }
+    }
+    if (yyparse() == 0) {
+        printf("Analisis completado. Coches: %d | Circuitos: %d\n", num_coches, num_circuitos);
+    }
+    return 0;
+}
+
+void yyerror(const char *s) {
+    printf("Error sintactico en linea %d: %s\n", yylineno, s);
+}
+
+
+

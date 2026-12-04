@@ -80,6 +80,15 @@ La elección de esta gramática aporta tres ventajas fundamentales al compilador
 * **Soporte multi-circuito y multi-simulación:** Permite almacenar varios trazados en `tabla_circuitos` y lanzar distintas simulaciones consecutivas en una misma ejecución, manteniendo cada orden `SIMULAR` acotada a un circuito concreto frente a uno o varios vehículos.
 * **Separación clara entre análisis sintáctico y semántico:** Al admitir sintácticamente múltiples bloques `COCHE` y `CIRCUITO`, la detección de identificadores duplicados o referencias inexistentes se delega de forma limpia a la tabla de símbolos en fase semántica, generando mensajes de error específicos del dominio en lugar de errores genéricos de sintaxis.
 
+### 5.3. Reglas de producción, acciones intermedias y gestión de memoria
+El cuerpo de la gramática implementa las cuatro construcciones principales del lenguaje aprovechando la recursividad por la izquierda y las acciones intermedias de Bison:
+
+* **Evaluación aritmética (`expresion`):** Todos los atributos numéricos del lenguaje aceptan una `expresion` en lugar de un literal `NUMERO` aislado. Esta regla actúa como una calculadora integrada en tiempo de compilación (con `+`, `-`, `*`, `/`, paréntesis y caso base `NUMERO`), manteniendo la ortogonalidad del lenguaje y permitiendo definir parámetros calculados (como `peso: 1370 + 75;` o `reparto_frenada: 65 / 100;`) de forma transparente para `motor.c`.
+* **Bloque `COCHE` y acciones intermedias:** Al abrir la llave `{` de un vehículo, una acción intermedia inicializa `tabla_coches[num_coches]` con su nombre y valores por defecto neutros (`1.00`, `reparto_frenada = 0.65`). A continuación, la regla recursiva `lista_atributos_coche` permite declarar sus atributos en cualquier orden; las opciones categóricas (`tipo_neumaticos`, `tipo_traccion`, `tipo_modo`) se resuelven directamente por emparejamiento de tokens sin comparaciones de cadenas (`strcmp`). Al cerrar la llave `}`, se incrementa `num_coches++` para confirmar el registro.
+* **Bloque `CIRCUITO` y doble indexación (`RECTA` / `CURVA`):** Al abrir un circuito se inicializa `num_tramos = 0` en `tabla_circuitos[num_circuitos]` y se procesa `lista_tramos` de forma recursiva. Cada `recta` o `curva` utiliza un índice local `t = tabla_circuitos[num_circuitos].num_tramos` para rellenar el sector actual (teniendo en cuenta el desplazamiento de índices `$n` provocado por las acciones intermedias en Bison) e incrementa `num_tramos++` al cerrarse. Al cerrar el circuito completo se ejecuta `num_circuitos++`.
+* **Orden `SIMULAR` y búfer temporal de participantes:** Mientras `tabla_coches` actúa como catálogo global de vehículos declarados, la regla `simular` utiliza un búfer auxiliar temporal en `trackdsl.y` (`coches_sim[MAX_COCHES][64]` y `num_coches_sim`). Al leer `SIMULAR CADENA CON`, se reinicia `num_coches_sim = 0` y la regla recursiva `lista_nombres_coches` (separada por comas) recopila los nombres de los participantes de esa simulación concreta antes de invocar al motor físico al llegar al punto y coma `;`.
+* **Liberación de memoria dinámica (`free`):** Dado que Flex reserva memoria en el *heap* únicamente para los tokens `CADENA` mediante `strndup()`, todas las reglas que reciben un literal de cadena invocan `free()` inmediatamente tras copiar el identificador con `strcpy()`, evitando fugas de memoria. Los valores numéricos (`double`) y tokens de palabras clave se pasan por valor y no requieren liberación.
+
 ---
 
 ## 6. Modelo Físico y Geométrico (`motor.c`)
@@ -158,8 +167,7 @@ Este diseño desacopla el modelo físico de valores fijos y permite recalibrar f
 * [x] `Makefile` configurado (`-d -v` en Bison y `-lm` en GCC).
 * [x] `trackdsl.l` implementado y revisado.
 * [x] `trackdsl.h` implementado con `Coche`, `Tramo`, `Circuito` y declaraciones `extern`.
-* [x] Cabecera y estructura general de `trackdsl.y` (`programa -> lista_sentencias -> sentencia`).
+* [x] `trackdsl.y` completo (declaraciones, `expresion`, `coche`, `circuito`, `recta`, `curva` y `simular`).
 * [x] Diseño matemático y parametrización de `motor.c` documentados.
-* [ ] **Siguiente paso:** Reglas de producción de `trackdsl.y` (`expresion`, `coche`, `circuito` y `simular`).
-* [ ] Validación semántica y detección de errores físicos.
+* [ ] **Siguiente paso:** Compilación de prueba de `trackdsl.l` + `trackdsl.y` y validación semántica (duplicados, rangos y referencias).
 * [ ] Implementación de `motor.c` (física de vuelta + generación de `telemetria.html` con SVG).
