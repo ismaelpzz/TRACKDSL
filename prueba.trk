@@ -1,15 +1,16 @@
 COCHE "Corolla_200H" {
     potencia: 196;
     peso: 1300;
-    reparto_frenada: 65 / 100;
+    reparto_frenada: 60 / 100;
     neumaticos: deportivo;
     traccion: delantera;
     modo: sport;
 }
 
 COCHE "Opel_Vectra" {
-    potencia: 150;
+    potencia: 175;
     peso: 1450;
+    reparto_frenada: 0.60;
     neumaticos: turismo;
     traccion: delantera;
     modo: normal;
@@ -22,6 +23,19 @@ CIRCUITO "Tramo_Bierzo" {
     CURVA "Horquilla_1" {
         radio: 35;
         angulo: 120;
+        direccion: izquierda;
+    }
+    CURVA "Curva_Rapida" {
+        radio: 150;
+        angulo: 60;
+        direccion: derecha;
+    }
+    RECTA "Enlace_Corto" {
+        longitud: 100;
+    }
+    CURVA "Horquilla_Cerrada" {
+        radio: 15;
+        angulo: 180;
         direccion: izquierda;
     }
 }

@@ -12,6 +12,7 @@ void yyerror(const char *s);
 
 /*Funciones auxiliares para la detecciones de incoherencias semanticas(coches o circuitos repetidos)*/
 int errores_semanticos = 0;
+/*Se podrian quitar de aqui las declaraciones ya que estan en trackdsl.h*/
 int buscar_coche(const char *nombre);
 int buscar_circuito(const char *nombre);
 
@@ -62,7 +63,7 @@ lista_bloques:
       lista_bloques bloque
     | bloque
     ;
-
+/* Declaramos Bloques, para que la semantica permita un poco de flexibilidad en los ficheros .trk*/
 bloque: 
       coche
     | circuito
@@ -84,12 +85,12 @@ simular:
             }
         }
         if (errores_semanticos == 0) {
-            printf("Simulacion lista: circuito '%s' con %d coche(s)\n", $2, num_coches_sim);
+            ejecutar_simulacion($2, coches_sim, num_coches_sim);
         }
         free($2); 
     }
     ;
-
+/* Listar todos los coches declarados para la simulacion */
 lista_nombres_coches:
       lista_nombres_coches ',' CADENA {
         strcpy(coches_sim[num_coches_sim], $3);
@@ -105,7 +106,7 @@ lista_nombres_coches:
 
 coche: 
     COCHE CADENA '{' {
-        /* 1. Al abrir la llave, guardamos el nombre y ponemos valores por defecto */
+        /* Check de que el coche no exista ya, guardamos el nombre y ponemos valores por defecto */
         if (buscar_coche($2) != -1) {
             printf("Error semantico en linea %d: el coche '%s' ya existe.\n", yylineno, $2);
             errores_semanticos++;
@@ -119,7 +120,7 @@ coche:
         tabla_coches[num_coches].eficiencia_recta = 1.0;
         tabla_coches[num_coches].factor_modo = 1.0;
       } lista_atributos_coche '}' {
-        /* 2. Al cerrar la llave, confirmamos el coche sumando 1 al contador */
+        /* Al cerrar la llave confirmamos el coche sumando 1 al contador */
         num_coches++;
       }
     ;
@@ -130,7 +131,7 @@ lista_atributos_coche:
     ;
 
 atributo_coche: 
-      POTENCIA ':' expresion ';'        { tabla_coches[num_coches].potencia = validar_positivo($3, "potencia"); }
+      POTENCIA ':' expresion ';'        { tabla_coches[num_coches].potencia = validar_positivo($3, "potencia"); } /* Validamos que los valores sean logicos en linea */
     | PESO ':' expresion ';'            { tabla_coches[num_coches].peso = validar_positivo($3, "peso"); }
     | REPARTO_FRENADA ':' expresion ';' { tabla_coches[num_coches].reparto_frenada = validar_rango($3, 0.0, 1.0, "reparto_frenada"); }
     | NEUMATICOS ':' tipo_neumaticos ';'
@@ -160,6 +161,7 @@ tipo_modo:
 
     ;
 
+/* Pequeña calculadora integrada, para añadir ciertos datos con operaciones en las declaraciones */
 expresion:
       expresion '+' expresion   { $$ = $1 + $3; }
     | expresion '-' expresion   { $$ = $1 - $3; }
@@ -214,6 +216,7 @@ curva:
         tabla_circuitos[num_circuitos].tramos[t].es_curva = 1;
     } RADIO ':' expresion ';' ANGULO ':' expresion ';' DIRECCION ':' tipo_direccion ';' '}' {
         int t = tabla_circuitos[num_circuitos].num_tramos;
+        /* Rigidez semantica, a la hora de dar los atributos de la curva en el .trk, tiene que seguir este orden declarativo */
         tabla_circuitos[num_circuitos].tramos[t].radio = validar_positivo($7, "radio");
         tabla_circuitos[num_circuitos].tramos[t].angulo = validar_rango($11, 0.1, 360.0, "angulo");
         tabla_circuitos[num_circuitos].num_tramos++;
@@ -242,7 +245,7 @@ int main(int argc, char *argv[]) {
             return 1;
         }
     }
-    //Comprobacion de errores sematicos para avisar si se corta el programa
+    /* Comprobacion de errores sematicos para avisar si se corta el programa */
     if (yyparse() == 0) {
         if (errores_semanticos == 0) {
             printf("Analisis completado sin errores. Coches: %d | Circuitos: %d\n", num_coches, num_circuitos);
@@ -255,6 +258,7 @@ int main(int argc, char *argv[]) {
     return 0;
 }
 
+/* Comprobacion de la existencia previa de un coche */
 int buscar_coche(const char *nombre) {
     for (int i = 0; i < num_coches; i++) {
         if (strcmp(tabla_coches[i].nombre, nombre) == 0) {
@@ -264,6 +268,7 @@ int buscar_coche(const char *nombre) {
     return -1; /* No existe */
 }
 
+/* Comprobacion de la existencia previa de un coche */
 int buscar_circuito(const char *nombre) {
     for (int i = 0; i < num_circuitos; i++) {
         if (strcmp(tabla_circuitos[i].nombre, nombre) == 0) {
@@ -273,6 +278,7 @@ int buscar_circuito(const char *nombre) {
     return -1;
 }
 
+/* Comprobacion de la logica de un dato proporcionado */
 double validar_positivo(double val, const char *campo) {
     if (val <= 0) {
         printf("Error semantico en linea %d: '%s' debe ser mayor que 0.\n", yylineno, campo);
@@ -281,6 +287,7 @@ double validar_positivo(double val, const char *campo) {
     return val;
 }
 
+/* Comprobacion de la logica de un dato proporcionado */
 double validar_rango(double val, double min, double max, const char *campo) {
     if (val < min || val > max) {
         printf("Error semantico en linea %d: '%s' debe estar entre %.1f y %.1f.\n", yylineno, campo, min, max);

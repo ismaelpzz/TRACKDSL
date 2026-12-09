@@ -39,4 +39,10 @@ extern int num_coches;
 extern Circuito tabla_circuitos[MAX_CIRCUITOS];
 extern int num_circuitos;
 
+/* Funciones de búsqueda definidas en trackdsl.y */
+int buscar_coche(const char *nombre);
+int buscar_circuito(const char *nombre);
+/* Función principal del motor físico definida en motor.c */
+void ejecutar_simulacion(const char *nombre_circuito, char coches_sim[][64], int num_coches_sim);
+
 #endif

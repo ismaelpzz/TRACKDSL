@@ -89,6 +89,17 @@ El cuerpo de la gramática implementa las cuatro construcciones principales del 
 * **Orden `SIMULAR` y búfer temporal de participantes:** Mientras `tabla_coches` actúa como catálogo global de vehículos declarados, la regla `simular` utiliza un búfer auxiliar temporal en `trackdsl.y` (`coches_sim[MAX_COCHES][64]` y `num_coches_sim`). Al leer `SIMULAR CADENA CON`, se reinicia `num_coches_sim = 0` y la regla recursiva `lista_nombres_coches` (separada por comas) recopila los nombres de los participantes de esa simulación concreta antes de invocar al motor físico al llegar al punto y coma `;`.
 * **Liberación de memoria dinámica (`free`):** Dado que Flex reserva memoria en el *heap* únicamente para los tokens `CADENA` mediante `strndup()`, todas las reglas que reciben un literal de cadena invocan `free()` inmediatamente tras copiar el identificador con `strcpy()`, evitando fugas de memoria. Los valores numéricos (`double`) y tokens de palabras clave se pasan por valor y no requieren liberación.
 
+### 5.4. Validación semántica y control de errores
+Para evitar que un fichero sintácticamente correcto pero físicamente incoherente llegue a la fase de simulación, se ha implementado una capa de validación semántica en `trackdsl.y` articulada en torno a un contador global (`errores_semanticos`) y cuatro funciones auxiliares:
+
+* **Detección de duplicados y referencias inexistentes (`buscar_coche` y `buscar_circuito`):** Ambas funciones recorren la tabla de símbolos correspondiente (`tabla_coches` o `tabla_circuitos`) devolviendo el índice de la entidad si existe o `-1` en caso contrario. Se reutilizan con lógica inversa según el contexto:
+  * En las declaraciones (`COCHE` y `CIRCUITO`), un retorno distinto de `-1` dispara un error semántico por identificador duplicado.
+  * En la orden `SIMULAR`, un retorno igual a `-1` (ya sea para el circuito o para alguno de los vehículos recogidos en `coches_sim`) notifica una referencia sin declarar.
+* **Validación modular de rangos (`validar_positivo` y `validar_rango`):** Con el fin de no sobrecargar las reglas de producción de Bison con bloques condicionales repetitivos, la comprobación de dominios numéricos se encapsula en dos funciones reutilizables que imprimen el mensaje con `yylineno`, incrementan `errores_semanticos` y devuelven el valor recibido:
+  * `validar_positivo`: exige valores estrictamente mayores que `0` en `potencia`, `peso`, `longitud` y `radio` (evitando divisiones por cero o magnitudes nulas en `motor.c`).
+  * `validar_rango`: restringe `reparto_frenada` al intervalo `[0.0, 1.0]` y `angulo` a `[0.1, 360.0]`.
+* **Recuperación y bloqueo de ejecución:** En lugar de abortar el compilador en el primer fallo, el analizador acumula todos los errores semánticos durante el recorrido completo del fichero `.trk` para reportarlos de una sola vez. Si al finalizar `errores_semanticos > 0`, el bloque `SIMULAR` impide la invocación del motor físico y `main()` finaliza devolviendo código de salida `1` con el recuento total de errores.
+
 ---
 
 ## 6. Modelo Físico y Geométrico (`motor.c`)
@@ -169,5 +180,5 @@ Este diseño desacopla el modelo físico de valores fijos y permite recalibrar f
 * [x] `trackdsl.h` implementado con `Coche`, `Tramo`, `Circuito` y declaraciones `extern`.
 * [x] `trackdsl.y` completo (declaraciones, `expresion`, `coche`, `circuito`, `recta`, `curva` y `simular`).
 * [x] Diseño matemático y parametrización de `motor.c` documentados.
-* [ ] **Siguiente paso:** Compilación de prueba de `trackdsl.l` + `trackdsl.y` y validación semántica (duplicados, rangos y referencias).
+* [x] Compilación de prueba de `trackdsl.l` + `trackdsl.y` y validación semántica (duplicados, rangos y referencias).
 * [ ] Implementación de `motor.c` (física de vuelta + generación de `telemetria.html` con SVG).
